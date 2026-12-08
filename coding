@@ -1,0 +1,344 @@
+
+
+# ==========================================
+# RETAIL SALES DATA ANALYSIS PROJECT
+# Python | Pandas | Matplotlib | Plotly
+# ==========================================
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import plotly.express as px
+
+# 1. CREATE DATASET
+
+data = {
+    'Product': [
+        'Laptop','Mobile','Tablet','Laptop','Mobile',
+        'Tablet','Laptop','Mobile','Tablet','Laptop',
+        'Mobile','Tablet','Laptop','Mobile','Tablet'
+    ],
+    'Category': ['Electronics'] * 15,
+    'Region': [
+        'North','South','East','West','North',
+        'South','East','West','North','South',
+        'East','West','North','South','East'
+    ],
+    'Quantity': [5,10,8,4,12,6,7,9,5,8,11,7,6,13,9],
+    'Price': [
+        50000,20000,15000,50000,20000,
+        15000,50000,20000,15000,50000,
+        20000,15000,50000,20000,15000
+    ],
+    'Cost': [
+        40000,15000,10000,40000,15000,
+        10000,40000,15000,10000,40000,
+        15000,10000,40000,15000,10000
+    ],
+    'Month': [
+        'Jan','Jan','Feb','Feb','Mar',
+        'Mar','Apr','Apr','May','May',
+        'Jun','Jun','Jul','Jul','Aug'
+    ]
+}
+
+df = pd.DataFrame(data)
+
+# 2. DATA CLEANING
+
+df = df.drop_duplicates()
+df = df.fillna(0)
+
+print("SALES DATASET")
+print(df)
+
+# 3. CALCULATE REVENUE AND PROFIT
+
+df['Revenue'] = df['Price'] * df['Quantity']
+df['Profit'] = (df['Price'] - df['Cost']) * df['Quantity']
+
+df['Profit_Margin'] = (
+    df['Profit'] / df['Revenue'] * 100
+)
+
+# 4. KEY PERFORMANCE INDICATORS
+
+total_revenue = df['Revenue'].sum()
+total_profit = df['Profit'].sum()
+total_orders = len(df)
+
+profit_margin = (
+    total_profit / total_revenue
+) * 100
+
+print("\n========== SALES KPI ==========")
+print("Total Revenue: Rs.", total_revenue)
+print("Total Profit: Rs.", total_profit)
+print("Total Orders:", total_orders)
+print("Profit Margin:", round(profit_margin, 2), "%")
+
+# 5. PRODUCT ANALYSIS
+
+product_sales = df.groupby('Product')['Revenue'].sum()
+
+print("\nPRODUCT-WISE REVENUE")
+print(product_sales)
+
+best_product = product_sales.idxmax()
+
+print("Best Product:", best_product)
+
+print("\nTOP 5 PRODUCTS")
+print(product_sales.nlargest(5))
+
+# 6. REGION ANALYSIS
+
+region_sales = df.groupby('Region')['Revenue'].sum()
+
+print("\nREGION-WISE SALES")
+print(region_sales)
+
+best_region = region_sales.idxmax()
+
+print("Best Region:", best_region)
+
+# 7. MONTHLY ANALYSIS
+
+monthly_sales = df.groupby('Month')['Revenue'].sum()
+
+print("\nMONTHLY REVENUE")
+print(monthly_sales)
+
+# 8. PRODUCT BAR CHART
+
+product_data = df.groupby(
+    'Product', as_index=False
+)['Revenue'].sum()
+
+fig1 = px.bar(
+    product_data,
+    x='Product',
+    y='Revenue',
+    color='Product',
+    text_auto=True,
+    title='Product-wise Revenue Analysis'
+)
+
+fig1.show()
+
+# 9. MONTHLY SALES TREND
+
+monthly_data = df.groupby(
+    'Month', as_index=False
+)['Revenue'].sum()
+
+fig2 = px.line(
+    monthly_data,
+    x='Month',
+    y='Revenue',
+    markers=True,
+    title='Monthly Sales Trend'
+)
+
+fig2.show()
+
+# 10. REGION-WISE PROFIT
+
+region_data = df.groupby(
+    'Region', as_index=False
+)['Profit'].sum()
+
+fig3 = px.pie(
+    region_data,
+    names='Region',
+    values='Profit',
+    hole=0.45,
+    title='Region-wise Profit Distribution'
+)
+
+fig3.show()
+
+# 11. TOP 5 PRODUCT CHART
+
+top_products = product_data.sort_values(
+    'Revenue', ascending=False
+).head(5)
+
+fig4 = px.bar(
+    top_products,
+    x='Revenue',
+    y='Product',
+    orientation='h',
+    color='Revenue',
+    title='Top Performing Products'
+)
+
+fig4.show()
+
+# 12. REVENUE VS PROFIT
+
+comparison = df.groupby(
+    'Product', as_index=False
+)[['Revenue', 'Profit']].sum()
+
+fig5 = px.bar(
+    comparison,
+    x='Product',
+    y=['Revenue', 'Profit'],
+    barmode='group',
+    title='Revenue vs Profit Comparison'
+)
+
+fig5.show()
+
+# 13. INTERACTIVE PRODUCT AND REGION FILTER
+
+import ipywidgets as widgets
+from IPython.display import display, clear_output
+
+product_filter = widgets.Dropdown(
+    options=['All'] + sorted(df['Product'].unique()),
+    description='Product:'
+)
+
+region_filter = widgets.Dropdown(
+    options=['All'] + sorted(df['Region'].unique()),
+    description='Region:'
+)
+
+output = widgets.Output()
+
+def update_dashboard(change=None):
+
+    with output:
+        clear_output(wait=True)
+
+        filtered = df.copy()
+
+        if product_filter.value != 'All':
+            filtered = filtered[
+                filtered['Product'] == product_filter.value
+            ]
+
+        if region_filter.value != 'All':
+            filtered = filtered[
+                filtered['Region'] == region_filter.value
+            ]
+
+        print("FILTERED SALES DASHBOARD")
+        print("Revenue:", filtered['Revenue'].sum())
+        print("Profit:", filtered['Profit'].sum())
+        print("Orders:", len(filtered))
+
+        display(
+            filtered.groupby('Product')['Revenue'].sum()
+        )
+
+        chart = px.bar(
+            filtered,
+            x='Product',
+            y='Revenue',
+            color='Region',
+            title='Filtered Product Performance'
+        )
+
+        chart.show()
+
+product_filter.observe(update_dashboard, names='value')
+region_filter.observe(update_dashboard, names='value')
+
+display(product_filter, region_filter, output)
+
+update_dashboard()
+
+# 14. BUSINESS INSIGHTS
+
+print("\n========== BUSINESS INSIGHTS ==========")
+
+print("Best Performing Product:", best_product)
+print("Best Performing Region:", best_region)
+
+print("Total Revenue: Rs.", total_revenue)
+print("Total Profit: Rs.", total_profit)
+
+print("Profit Margin:", round(profit_margin, 2), "%")
+
+!pip -q install streamlit plotly
+
+import pandas as pd
+import plotly.express as px
+from IPython.display import display, HTML
+
+# Prepare Dashboard Data
+sales = df2.copy()
+
+revenue = sales['Revenue'].sum()
+profit = sales['Profit'].sum()
+orders = len(sales)
+margin = profit / revenue * 100
+
+best_product = sales.groupby('Product')['Revenue'].sum().idxmax()
+best_region = sales.groupby('Region')['Profit'].sum().idxmax()
+
+# Dashboard Header
+display(HTML("""
+<div style="background:linear-gradient(120deg,#141e30,#243b55);
+padding:25px;border-radius:15px;color:white;text-align:center">
+<h1>📊 RETAIL SALES ANALYTICS</h1>
+<p>Professional Business Intelligence Dashboard</p>
+<p>Python | Pandas | Plotly</p>
+</div>
+"""))
+
+# KPI Cards
+display(HTML(f"""
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
+<div style="background:#172554;color:white;padding:20px;border-radius:12px;flex:1;min-width:130px">
+<h4>Total Revenue</h4><h2>₹{revenue:,.0f}</h2></div>
+<div style="background:#14532d;color:white;padding:20px;border-radius:12px;flex:1;min-width:130px">
+<h4>Total Profit</h4><h2>₹{profit:,.0f}</h2></div>
+<div style="background:#581c87;color:white;padding:20px;border-radius:12px;flex:1;min-width:130px">
+<h4>Total Orders</h4><h2>{orders}</h2></div>
+<div style="background:#7c2d12;color:white;padding:20px;border-radius:12px;flex:1;min-width:130px">
+<h4>Profit Margin</h4><h2>{margin:.2f}%</h2></div>
+</div>
+"""))
+
+# Product Chart
+product = sales.groupby('Product',as_index=False)['Revenue'].sum()
+fig1 = px.bar(product,x='Product',y='Revenue',
+              color='Product',text_auto=True,
+              title='🏆 Product Performance')
+fig1.show()
+
+# Monthly Trend
+monthly = sales.groupby('Month',as_index=False)['Revenue'].sum()
+fig2 = px.area(monthly,x='Month',y='Revenue',
+               markers=True,title='📈 Monthly Sales Trend')
+fig2.show()
+
+# Region Chart
+region = sales.groupby('Region',as_index=False)['Profit'].sum()
+fig3 = px.pie(region,names='Region',values='Profit',
+              hole=0.45,title='🌍 Regional Profit Distribution')
+fig3.show()
+
+# Top Products
+top = product.sort_values('Revenue',ascending=False).head(5)
+fig4 = px.bar(top,x='Revenue',y='Product',
+              orientation='h',text_auto=True,
+              title='⭐ Top Performing Products')
+fig4.show()
+
+# Business Insights
+display(HTML(f"""
+<div style="background:#172554;color:white;padding:22px;
+border-radius:15px;margin-top:20px">
+<h2>💡 BUSINESS INSIGHTS</h2>
+<p>🏆 Best Product: <b>{best_product}</b></p>
+<p>🌍 Best Profit Region: <b>{best_region}</b></p>
+<p>💰 Total Profit: <b>₹{profit:,.0f}</b></p>
+<p>📊 Profit Margin: <b>{margin:.2f}%</b></p>
+</div>
+"""))
+
+print("PROFESSIONAL DASHBOARD GENERATED SUCCESSFULLY!")
